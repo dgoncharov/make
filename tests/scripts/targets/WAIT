@@ -637,5 +637,27 @@ E:; @#HELPER# -q out E out E-done
 unlink('D', 'D-done', 'E', 'E-done');
 unlink('A-1-done', 'A-2-done', 'A-3-done', 'B-1-done', 'B-2-done', 'B-3-done');
 
+# sv 68977.
+# Test that make second expands prerequisites of .NOTPARALLEL.
+run_make_test(q!
+all : p1 .WAIT np1
+
+p1: pre1 pre2
+pre1: ; @#HELPER# -q out start-$@ file PRE1 wait PRE2 out end-$@
+pre2: ; @#HELPER# -q wait PRE1 out $@ file PRE2
+
+
+np1: npre1 npre2
+npre1: ; @#HELPER# -q out start-$@ sleep 1 out end-$@
+npre2: ; @#HELPER# -q out $@
+
+dep=np1
+.SECONDEXPANSION:
+.NOTPARALLEL: $$(dep)
+!,
+              '-j10', "start-pre1\npre2\nend-pre1\nstart-npre1\nend-npre1\nnpre2\n");
+unlink(qw(PRE1 PRE2));
+
+
 # This tells the test driver that the perl test script executed properly.
 1;

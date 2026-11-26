@@ -25,4 +25,15 @@ all: ; @#HELPER# -q fail 1
 !,
               '', "#MAKE#: [#MAKEFILE#:3: all] Error 1 (ignored)");
 
+# sv 68977.
+# Test that make second expands prerequisites of .IGNORE.
+run_make_test(q!
+dep=all
+.SECONDEXPANSION:
+.IGNORE: $$(dep)
+all: ; @#HELPER# -q fail 1
+!,
+              '', "#MAKE#: [#MAKEFILE#:5: all] Error 1 (ignored)");
+
+
 1;

@@ -185,5 +185,21 @@ all:;
 !, '-r MAKEFLAGS=', "#MAKE#: 'all' is up to date.\n");
 
 
+# sv 68977.
+# Test that make second expands prerequisites of .SUFFIXES.
+touch('foo.baz');
+unlink('foo.biz');
+
+run_make_test(q!
+dep:=.biz .baz
+.SECONDEXPANSION:
+.SUFFIXES: $$(dep)
+.baz.biz: ; @echo make $@
+!,
+              'foo.biz', "make foo.biz\n");
+
+unlink('foo.baz');
+
+
 # Complete
 1;

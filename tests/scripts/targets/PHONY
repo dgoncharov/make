@@ -39,4 +39,14 @@ if (-f $example) {
 # Just in case
 unlink($example, 'clean');
 
+# sv 68977.
+# Test that make second expands prerequisites of .PHONY.
+run_make_test(q!
+.SECONDEXPANSION:
+phony-targets=force
+.PHONY: $$(phony-targets)
+test: force; $(info test)
+!,
+    '', "test\n#MAKE#: 'test' is up to date.\n");
+
 1;

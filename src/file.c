@@ -798,36 +798,64 @@ snap_deps (void)
 
   /* Now manage all the special targets.  */
 
+  /* Second expand prerequisites of .SUFFIXES.  */
+  if (second_expansion)
+    {
+      f = lookup_file (".SUFFIXES");
+      for (; f != 0; f = f->prev)
+        expand_deps (f);
+    }
+
   for (f = lookup_file (".PRECIOUS"); f != 0; f = f->prev)
-    for (d = f->deps; d != 0; d = d->next)
-      for (f2 = d->file; f2 != 0; f2 = f2->prev)
-        f2->precious = 1;
+    {
+      if (second_expansion)
+        expand_deps (f);
+
+      for (d = f->deps; d != 0; d = d->next)
+        for (f2 = d->file; f2 != 0; f2 = f2->prev)
+          f2->precious = 1;
+    }
 
   for (f = lookup_file (".LOW_RESOLUTION_TIME"); f != 0; f = f->prev)
-    for (d = f->deps; d != 0; d = d->next)
-      for (f2 = d->file; f2 != 0; f2 = f2->prev)
-        f2->low_resolution_time = 1;
+    {
+      if (second_expansion)
+        expand_deps (f);
+
+      for (d = f->deps; d != 0; d = d->next)
+        for (f2 = d->file; f2 != 0; f2 = f2->prev)
+          f2->low_resolution_time = 1;
+    }
 
   for (f = lookup_file (".PHONY"); f != 0; f = f->prev)
-    for (d = f->deps; d != 0; d = d->next)
-      for (f2 = d->file; f2 != 0; f2 = f2->prev)
-        {
-          /* Mark this file as phony nonexistent target.  */
-          f2->phony = 1;
-          f2->is_target = 1;
-          f2->last_mtime = NONEXISTENT_MTIME;
-          f2->mtime_before_update = NONEXISTENT_MTIME;
-        }
+    {
+      if (second_expansion)
+        expand_deps (f);
+
+      for (d = f->deps; d != 0; d = d->next)
+        for (f2 = d->file; f2 != 0; f2 = f2->prev)
+          {
+            /* Mark this file as phony nonexistent target.  */
+            f2->phony = 1;
+            f2->is_target = 1;
+            f2->last_mtime = NONEXISTENT_MTIME;
+            f2->mtime_before_update = NONEXISTENT_MTIME;
+          }
+    }
 
   for (f = lookup_file (".NOTINTERMEDIATE"); f != 0; f = f->prev)
-    /* Mark .NOTINTERMEDIATE deps as notintermediate files.  */
-    if (f->deps)
-        for (d = f->deps; d != 0; d = d->next)
-          for (f2 = d->file; f2 != 0; f2 = f2->prev)
-            f2->notintermediate = 1;
-    /* .NOTINTERMEDIATE with no deps marks all files as notintermediate.  */
-    else
-      no_intermediates = 1;
+    {
+      if (second_expansion)
+        expand_deps (f);
+
+      /* Mark .NOTINTERMEDIATE deps as notintermediate files.  */
+      if (f->deps)
+          for (d = f->deps; d != 0; d = d->next)
+            for (f2 = d->file; f2 != 0; f2 = f2->prev)
+              f2->notintermediate = 1;
+      /* .NOTINTERMEDIATE with no deps marks all files as notintermediate.  */
+      else
+        no_intermediates = 1;
+    }
 
   /* The same file cannot be both .INTERMEDIATE and .NOTINTERMEDIATE.
      However, it is possible for a file to be .INTERMEDIATE and also match a
@@ -836,33 +864,43 @@ snap_deps (void)
      pattern_search.  */
 
   for (f = lookup_file (".INTERMEDIATE"); f != 0; f = f->prev)
-    /* Mark .INTERMEDIATE deps as intermediate files.  */
-    for (d = f->deps; d != 0; d = d->next)
-      for (f2 = d->file; f2 != 0; f2 = f2->prev)
-        if (f2->notintermediate)
-          OS (fatal, NILF,
-              _("%s cannot be both .NOTINTERMEDIATE and .INTERMEDIATE"),
-              f2->name);
-        else
-          f2->intermediate = 1;
-    /* .INTERMEDIATE with no deps does nothing.
-       Marking all files as intermediates is useless since the goal targets
-       would be deleted after they are built.  */
+    {
+      if (second_expansion)
+        expand_deps (f);
 
-  for (f = lookup_file (".SECONDARY"); f != 0; f = f->prev)
-    /* Mark .SECONDARY deps as both intermediate and secondary.  */
-    if (f->deps)
+      /* Mark .INTERMEDIATE deps as intermediate files.  */
       for (d = f->deps; d != 0; d = d->next)
         for (f2 = d->file; f2 != 0; f2 = f2->prev)
-        if (f2->notintermediate)
-          OS (fatal, NILF,
-              _("%s cannot be both .NOTINTERMEDIATE and .SECONDARY"),
-              f2->name);
-        else
-          f2->intermediate = f2->secondary = 1;
-    /* .SECONDARY with no deps listed marks *all* files that way.  */
-    else
-      all_secondary = 1;
+          if (f2->notintermediate)
+            OS (fatal, NILF,
+                _("%s cannot be both .NOTINTERMEDIATE and .INTERMEDIATE"),
+                f2->name);
+          else
+            f2->intermediate = 1;
+      /* .INTERMEDIATE with no deps does nothing.
+         Marking all files as intermediates is useless since the goal targets
+         would be deleted after they are built.  */
+    }
+
+  for (f = lookup_file (".SECONDARY"); f != 0; f = f->prev)
+    {
+      if (second_expansion)
+        expand_deps (f);
+
+      /* Mark .SECONDARY deps as both intermediate and secondary.  */
+      if (f->deps)
+        for (d = f->deps; d != 0; d = d->next)
+          for (f2 = d->file; f2 != 0; f2 = f2->prev)
+            if (f2->notintermediate)
+              OS (fatal, NILF,
+                  _("%s cannot be both .NOTINTERMEDIATE and .SECONDARY"),
+                  f2->name);
+            else
+              f2->intermediate = f2->secondary = 1;
+      /* .SECONDARY with no deps listed marks *all* files that way.  */
+      else
+        all_secondary = 1;
+    }
 
   if (no_intermediates && all_secondary)
     O (fatal, NILF,
@@ -878,9 +916,14 @@ snap_deps (void)
       if (f->deps == 0)
         ignore_errors_flag = 1;
       else
-        for (d = f->deps; d != 0; d = d->next)
-          for (f2 = d->file; f2 != 0; f2 = f2->prev)
-            f2->command_flags |= COMMANDS_NOERROR;
+        {
+          if (second_expansion)
+            expand_deps (f);
+
+          for (d = f->deps; d != 0; d = d->next)
+            for (f2 = d->file; f2 != 0; f2 = f2->prev)
+              f2->command_flags |= COMMANDS_NOERROR;
+        }
     }
 
   f = lookup_file (".SILENT");
@@ -889,9 +932,14 @@ snap_deps (void)
       if (f->deps == 0)
         run_silent = 1;
       else
-        for (d = f->deps; d != 0; d = d->next)
-          for (f2 = d->file; f2 != 0; f2 = f2->prev)
-            f2->command_flags |= COMMANDS_SILENT;
+        {
+          if (second_expansion)
+            expand_deps (f);
+
+          for (d = f->deps; d != 0; d = d->next)
+            for (f2 = d->file; f2 != 0; f2 = f2->prev)
+              f2->command_flags |= COMMANDS_SILENT;
+        }
     }
 
   f = lookup_file (".NOTPARALLEL");
@@ -902,12 +950,17 @@ snap_deps (void)
       if (!f->deps)
         not_parallel = 1;
       else
-        /* Set a wait point between every prerequisite of each target.  */
-        for (d = f->deps; d != NULL; d = d->next)
-          for (f2 = d->file; f2 != NULL; f2 = f2->prev)
-            if (f2->deps)
-              for (d2 = f2->deps->next; d2 != NULL; d2 = d2->next)
-                d2->wait_here = 1;
+        {
+          if (second_expansion)
+            expand_deps (f);
+
+          /* Set a wait point between every prerequisite of each target.  */
+          for (d = f->deps; d != NULL; d = d->next)
+            for (f2 = d->file; f2 != NULL; f2 = f2->prev)
+              if (f2->deps)
+                for (d2 = f2->deps->next; d2 != NULL; d2 = d2->next)
+                  d2->wait_here = 1;
+        }
     }
 
   {

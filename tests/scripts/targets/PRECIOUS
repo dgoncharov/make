@@ -1,0 +1,21 @@
+#                                                                    -*-perl-*-
+
+$description = "Test the behaviour of the .PRECIOUS target.";
+
+$details = "";
+
+unlink('hello.q', 'hello.x');
+# sv 68977.
+# Test that make second expands prerequisites of .PRECIOUS.
+run_make_test(q!
+hello.x:
+%.x: %.q; $(info $@)
+%.q:; touch $@
+dep=hello.q
+.SECONDEXPANSION:
+.PRECIOUS: $$(dep)
+!, '', "touch hello.q\nhello.x");
+unlink('hello.q');
+
+# This tells the test driver that the perl test script executed properly.
+1;
