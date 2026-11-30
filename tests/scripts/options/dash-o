@@ -1,0 +1,46 @@
+#                                                                    -*-perl-*-
+
+$description = "Test make -o option.\n";
+
+# sv xxx. Test that make propagates -o<file> switches to submake.
+
+utouch(-10, 'hello.tsk');
+utouch(-10, 'hello1.tsk');
+touch('hello.x');
+touch('hello1.x');
+run_make_test(q!
+%.tsk: %.x; $(info $@)
+!,
+              'hello.tsk', "hello.tsk\n#MAKE#: 'hello.tsk' is up to date.\n");
+run_make_test(undef, '-s -ohello.x hello.tsk', '');
+touch('hello.x');
+run_make_test(undef, '-s -ohello.x -ohello1.x hello.tsk hello1.tsk', '');
+
+touch('hello.x');
+touch('hello1.x');
+create_file('sub.mk', '%.tsk: %.x; $(info $@)');
+run_make_test(q!
+all:; @#MAKEPATH# -f sub.mk hello.tsk
+!,
+              '--no-print-directory', "hello.tsk\n#MAKE#[1]: 'hello.tsk' is up to date.\n");
+touch('hello.x');
+run_make_test(undef, '-s -ohello.x', '');
+touch('hello.x');
+touch('hello1.x');
+run_make_test(q!
+all:; @#MAKEPATH# -f sub.mk hello.tsk hello1.tsk
+!,
+              '--no-print-directory',
+              "hello.tsk\n#MAKE#[1]: 'hello.tsk' is up to date.\n" .
+              "hello1.tsk\n#MAKE#[1]: 'hello1.tsk' is up to date.\n");
+
+run_make_test(undef, '-s -ohello.x -ohello1.x', '');
+
+unlink('hello.tsk');
+unlink('hello.x');
+unlink('hello1.tsk');
+unlink('hello1.x');
+unlink('sub.mk');
+
+# This tells the test driver that the perl test script executed properly.
+1;

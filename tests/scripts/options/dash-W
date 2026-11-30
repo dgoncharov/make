@@ -87,4 +87,37 @@ run_make_test(undef,
 unlink(qw(y x-dir/x));
 rmdir('x-dir');
 
+# sv xxx. Test that make propagates -W<file> switches to submake.
+
+touch('hello.tsk');
+touch('hello1.tsk');
+touch('hello.x');
+touch('hello1.x');
+run_make_test(q!
+%.tsk: %.x; $(info $@)
+!,
+              'hello.tsk', "#MAKE#: 'hello.tsk' is up to date.\n");
+run_make_test(undef, '-Whello.x hello.tsk', "hello.tsk\n#MAKE#: 'hello.tsk' is up to date.\n");
+run_make_test(undef, '-Whello.x -Whello1.x hello.tsk hello1.tsk',
+                     "hello.tsk\n#MAKE#: 'hello.tsk' is up to date.\n" .
+                     "hello1.tsk\n#MAKE#: 'hello1.tsk' is up to date.\n");
+
+create_file('sub.mk', '%.tsk: %.x; $(info $@)');
+run_make_test(q!
+%.tsk: %.x; @#MAKEPATH# -f sub.mk $@
+!,
+              'hello.tsk', "#MAKE#: 'hello.tsk' is up to date.\n");
+run_make_test(undef, '--no-print-directory -Whello.x hello.tsk',
+                     "hello.tsk\n#MAKE#[1]: 'hello.tsk' is up to date.\n");
+run_make_test(undef, '--no-print-directory -Whello.x -Whello1.x hello.tsk hello1.tsk',
+                     "hello.tsk\n#MAKE#[1]: 'hello.tsk' is up to date.\n" .
+                     "hello1.tsk\n#MAKE#[1]: 'hello1.tsk' is up to date.\n");
+
+unlink('hello.tsk');
+unlink('hello.x');
+unlink('hello1.tsk');
+unlink('hello1.x');
+unlink('sub.mk');
+
+
 1;
