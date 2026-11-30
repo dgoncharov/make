@@ -5176,8 +5176,8 @@ definitions just as if they appeared on the command line.
 @cindex recursion, and @code{-f}
 @cindex recursion, and @code{-o}
 @cindex recursion, and @code{-W}
-The options @samp{-C}, @samp{-f}, @samp{-o}, and @samp{-W} are not put
-into @code{MAKEFLAGS}; these options are not passed down.
+The options @samp{-C}, @samp{-f}, are not put into @code{MAKEFLAGS}; these
+options are not passed down.
 
 @cindex @code{-j}, and recursion
 @cindex @code{--jobs}, and recursion
@@ -5265,9 +5265,8 @@ When @code{make} interprets the value of @code{MAKEFLAGS} (either from the
 environment or from a makefile), it first prepends a hyphen if the value
 does not already begin with one.  Then it chops the value into words
 separated by blanks, and parses these words as if they were options given
-on the command line (except that @samp{-C}, @samp{-f}, @samp{-h},
-@samp{-o}, @samp{-W}, and their long-named versions are ignored; and there
-is no error for an invalid option).
+on the command line (except that @samp{-C}, @samp{-f}, @samp{-h}, and their
+long-named versions are ignored; and there is no error for an invalid option).
 
 If you do put @code{MAKEFLAGS} in your environment, you should be sure not
 to include any options that will drastically affect the actions of
