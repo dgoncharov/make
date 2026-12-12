@@ -2300,6 +2300,7 @@ main (int argc, char **argv, char **envp)
           f->updated = 1;
           f->update_status = us_success;
           f->command_state = cs_finished;
+          f->is_explicit = 1;
         }
     }
 
